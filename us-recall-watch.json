@@ -1,0 +1,510 @@
+{
+  "name": "US recall watch (KeenCrest demonstration)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## US recall watch\nEvery Monday at 07:00 New York time this checks the official US product recall list (CPSC) for your product words. New or updated recalls go to your chat channel, and a CSV is attached to the run (connect Drive, Sheets or email after **Make CSV** if you want it stored).\n\n### Set up (2 minutes)\n1. Open **Your settings** and change the keywords.\n2. Paste an incoming webhook address from Slack (or any tool that accepts `{ \"text\": ... }`).\n3. Click **Run by hand** once. You get a message with the last 30 days of matches.\n4. Click **Publish** (**Active** in older versions). The first Monday message repeats the last 30 days, because n8n does not remember test runs. After that you only hear about new or updated recalls.\n\nNo account or key is needed for the recall list.\n\nLicence: MIT, copyright 2026 KeenCrest. Use it and change it, also at work. Provided as is, without warranty.",
+        "width": 380,
+        "height": 560,
+        "color": 7
+      },
+      "id": "0bc63733-bc46-5f1d-9ab0-55799d235a5c",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -420,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 1. Fetch and match\nReads recalls published or updated in the last N days, keeps those with one of your words, and skips the ones already sent.",
+        "width": 640,
+        "height": 120,
+        "color": 7
+      },
+      "id": "e0d91bb1-4b8f-5f55-afbc-d6c5808fc5c7",
+      "name": "Note fetch",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 2. Send, then remember\nA recall is remembered only after the message was accepted, so a failed message is sent again next time. n8n does not keep this memory for test runs started in the editor.",
+        "width": 1080,
+        "height": 120,
+        "color": 7
+      },
+      "id": "54bf8190-6974-5e2e-89c9-7a791559e149",
+      "name": "Note send",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        900,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### If the recall list cannot be read\nNo answer: three tries. An error message or a web page instead of a list: caught too. Either way you get a message in the same channel, and the run is marked as failed.",
+        "width": 760,
+        "height": 130,
+        "color": 3
+      },
+      "id": "4bb19c82-c307-5aeb-8461-eeaaf9f19349",
+      "name": "Note fail",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        660,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "df97e6ee-b0be-5ec6-86c0-50cc4fefa8fe",
+      "name": "Every Monday at 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        60
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "00512ede-6147-5e87-b254-b31cb5b02650",
+      "name": "Run by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d03a0055-2bb8-512d-8c59-68bcce4b3357",
+              "name": "keywords",
+              "value": "battery, charger, toy, magnet",
+              "type": "string"
+            },
+            {
+              "id": "4f8a1231-973e-5489-967a-a34912d47c84",
+              "name": "daysBack",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "dfcca05d-eb41-511b-9476-495a8359a5ce",
+              "name": "webhookUrl",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4b3ae7b3-75b1-5279-a042-ccfe29ec4f2e",
+      "name": "Your settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.saferproducts.gov/RestWebServices/Recall",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "LastPublishDateStart",
+              "value": "={{ $now.minus({ days: Number($json.daysBack) || 30 }).toFormat('yyyy-MM-dd') }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "cf2e87d2-6367-5024-ae7b-00d41949ec32",
+      "name": "Get US recalls",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        140
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const settings = $('Your settings').first().json;\nconst words = String(settings.keywords || '').split(',').map((word) => word.trim()).filter(Boolean);\nconst escape = (word) => word.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst patterns = words.map((word) => ({ word, test: new RegExp(`(^|[^\\\\p{L}\\\\p{N}])${escape(word)}`, 'iu') }));\nconst sent = $getWorkflowStaticData('global').sent || {};\nconst names = (list, key = 'Name') => (list || []).map((entry) => String(entry[key] || '').replace(/\\s+/g, ' ').trim()).filter(Boolean).join('; ');\n\nconst answer = $input.first().json;\nlet recalls;\ntry {\n  recalls = JSON.parse(answer.data ?? answer.body);\n} catch {\n  throw new Error('The recall service did not send a recall list.');\n}\nif (!Array.isArray(recalls)) throw new Error('The recall service did not send a recall list.');\nconst broken = recalls.find((recall) => !(recall && Number(recall.RecallID) > 0 && recall.Title && recall.LastPublishDate));\nif (broken !== undefined) throw new Error(`The recall service sent an error instead of recalls: ${String((broken && broken.Title) || 'no details').slice(0, 200)}`);\nconst rows = [];\nfor (const recall of recalls) {\n  const searchable = [recall.Title, recall.Description, names(recall.Products), names(recall.Products, 'Type')].join(' ');\n  const matched = patterns.filter((pattern) => pattern.test.test(searchable)).map((pattern) => pattern.word);\n  if (patterns.length && !matched.length) continue;\n  const version = String(recall.LastPublishDate || '').slice(0, 10);\n  if (sent[recall.RecallID] === version) continue;\n  rows.push({ json: {\n    recallId: recall.RecallID,\n    recallNumber: recall.RecallNumber || '',\n    recallDate: String(recall.RecallDate || '').slice(0, 10),\n    lastPublished: version,\n    status: version > String(recall.RecallDate || '').slice(0, 10) ? 'Updated' : 'New',\n    title: recall.Title || '',\n    product: names(recall.Products),\n    productType: names(recall.Products, 'Type'),\n    unitsSold: names(recall.Products, 'NumberOfUnits'),\n    hazard: names(recall.Hazards),\n    remedy: names(recall.RemedyOptions, 'Option'),\n    soldAt: names(recall.Retailers),\n    madeIn: names(recall.ManufacturerCountries, 'Country'),\n    matchedKeywords: matched.join(', '),\n    url: recall.URL || '',\n  } });\n}\nrows.sort((a, b) => b.json.lastPublished.localeCompare(a.json.lastPublished) || a.json.recallId - b.json.recallId);\nreturn rows;"
+      },
+      "id": "7f18b29e-6079-5ec2-ba7f-5934f4d35794",
+      "name": "Match and tidy",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        60
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "=us-recalls-{{ $now.toFormat('yyyy-MM-dd') }}.csv"
+        }
+      },
+      "id": "6eec9a2b-2643-5568-be75-5a23b7b3163b",
+      "name": "Make CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        940,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map((item) => item.json);\nconst limit = 15;\nconst safe = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst lines = rows.slice(0, limit).map((row) => `- ${row.status} ${row.lastPublished}${row.status === 'Updated' ? `, first issued ${row.recallDate}` : ''}: ${safe(row.title)}${row.remedy ? ` (remedy: ${safe(row.remedy)})` : ''}\\n  ${row.url}`);\nconst more = rows.length > limit ? `\\n...and ${rows.length - limit} more in the CSV of this run.` : '';\nconst count = `${rows.length} new or updated US product recall${rows.length === 1 ? '' : 's'}`;\nreturn [{ json: { text: `${count} matching your keywords\\n${lines.join('\\n')}${more}`, sent: rows.map((row) => [row.recallId, row.lastPublished]) } }];"
+      },
+      "id": "325024ca-43bf-5f0c-b5b1-a388d0471b25",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "679479fd-ba70-5bf9-a0b6-69b29e22ac5b",
+              "leftValue": "={{ $('Your settings').first().json.webhookUrl }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0c8af2f0-c78c-5afe-b694-522ef8a2e74f",
+      "name": "Channel set?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1180,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Your settings').first().json.webhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.text }) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "42e96d75-e331-5fbd-aa1d-15fd6db43c4e",
+      "name": "Send to channel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1420,
+        120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "const memory = $getWorkflowStaticData('global');\nconst pairs = $('Write the message').first().json.sent;\nmemory.sent = { ...(memory.sent || {}), ...Object.fromEntries(pairs) };\nreturn [{ json: { remembered: pairs.length, total: Object.keys(memory.sent).length } }];"
+      },
+      "id": "db021149-a215-5367-bbc9-180988628d37",
+      "name": "Remember what was sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "679479fd-ba70-5bf9-a0b6-69b29e22ac5b",
+              "leftValue": "={{ $('Your settings').first().json.webhookUrl }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "43baa683-c297-5f49-a14d-2f1202ae47c3",
+      "name": "Channel set for alerts?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Your settings').first().json.webhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: 'The US recall check failed: the recall service was down or did not send a usable list. No recalls were checked in this run.' }) }}",
+        "options": {
+          "timeout": 30000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "56f516a7-3195-5b32-82ec-726a2b6a7d96",
+      "name": "Send failure message",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        580
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "errorMessage": "The US recall service was down or did not send a usable list. No recalls were checked."
+      },
+      "id": "a5d1eb6d-4cc6-5de9-87a7-da2453f394ea",
+      "name": "Mark run as failed",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        620
+      ]
+    }
+  ],
+  "connections": {
+    "Every Monday at 07:00": {
+      "main": [
+        [
+          {
+            "node": "Your settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run by hand": {
+      "main": [
+        [
+          {
+            "node": "Your settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Your settings": {
+      "main": [
+        [
+          {
+            "node": "Get US recalls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get US recalls": {
+      "main": [
+        [
+          {
+            "node": "Match and tidy",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Channel set for alerts?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match and tidy": {
+      "main": [
+        [
+          {
+            "node": "Make CSV",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Channel set for alerts?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Channel set?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Channel set?": {
+      "main": [
+        [
+          {
+            "node": "Send to channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to channel": {
+      "main": [
+        [
+          {
+            "node": "Remember what was sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Channel set for alerts?": {
+      "main": [
+        [
+          {
+            "node": "Send failure message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark run as failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send failure message": {
+      "main": [
+        [
+          {
+            "node": "Mark run as failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/New_York"
+  },
+  "pinData": {}
+}
