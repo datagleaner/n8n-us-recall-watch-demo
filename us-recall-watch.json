@@ -1,9 +1,9 @@
 {
-  "name": "US recall watch (KeenCrest demonstration)",
+  "name": "US recall watch (Data Gleaner demonstration)",
   "nodes": [
     {
       "parameters": {
-        "content": "## US recall watch\nEvery Monday at 07:00 New York time this checks the official US product recall list (CPSC) for your product words. New or updated recalls go to your chat channel, and a CSV is attached to the run (connect Drive, Sheets or email after **Make CSV** if you want it stored).\n\n### Set up (2 minutes)\n1. Open **Your settings** and change the keywords.\n2. Paste an incoming webhook address from Slack (or any tool that accepts `{ \"text\": ... }`).\n3. Click **Run by hand** once. You get a message with the last 30 days of matches.\n4. Click **Publish** (**Active** in older versions). The first Monday message repeats the last 30 days, because n8n does not remember test runs. After that you only hear about new or updated recalls.\n\nNo account or key is needed for the recall list.\n\nLicence: MIT, copyright 2026 KeenCrest. Use it and change it, also at work. Provided as is, without warranty.",
+        "content": "## US recall watch\nEvery Monday at 07:00 New York time this checks the official US product recall list (CPSC) for your product words. New or updated recalls go to your chat channel, and a CSV is attached to the run (connect Drive, Sheets or email after **Make CSV** if you want it stored).\n\n### Set up (2 minutes)\n1. Open **Your settings** and change the keywords.\n2. Paste an incoming webhook address from Slack (or any tool that accepts `{ \"text\": ... }`).\n3. Click **Run by hand** once. You get a message with the last 30 days of matches.\n4. Click **Publish** (**Active** in older versions). The first Monday message repeats the last 30 days, because n8n does not remember test runs. After that you only hear about new or updated recalls.\n\nNo account or key is needed for the recall list.\n\nLicence: MIT, copyright 2026 Data Gleaner. Use it and change it, also at work. Provided as is, without warranty.",
         "width": 380,
         "height": 560,
         "color": 7

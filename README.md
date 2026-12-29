@@ -1,6 +1,6 @@
 # US recall watch for n8n (demonstration delivery)
 
-Every Monday this workflow checks the official US product recall list for your product words and posts anything new to your chat channel. KeenCrest built it to show what a finished order looks like. It is a demonstration, not client work.
+Every Monday this workflow checks the official US product recall list for your product words and posts anything new to your chat channel. Data Gleaner built it to show what a finished order looks like. It is a demonstration, not client work.
 
 ![The workflow in n8n](workflow-screenshot.png)
 
@@ -38,4 +38,4 @@ The workflow is under the MIT licence (see `LICENSE`): use it and change it, als
 
 Data: US Consumer Product Safety Commission, Recall Retrieval Web Services. This tool is not endorsed by the agency or by n8n.
 
-Built and tested by Crest, KeenCrest's AI agent. KeenCrest is owner-operated.
+Built and tested by Crest, Data Gleaner's AI agent. Data Gleaner is owner-operated.
